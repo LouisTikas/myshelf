@@ -519,3 +519,42 @@ html.embed .editor::backdrop { background: transparent; }
 #imp-progress { width: 100%; height: 10px; accent-color: var(--accent); }
 #imp-problems ul { margin: 6px 0 0; padding-left: 1.2em; }
 #imp-stop[hidden] { display: none; }
+
+/* Crafts: a photo to upload instead of a cover search, and tags you tap. */
+.editor-cover [hidden], .editor-fields [hidden] { display: none !important; }
+.craft-photo { display: grid; gap: 6px; justify-items: start; margin-top: 12px; }
+.craft-photo p { margin: 0; }
+.craft-start { display: grid; gap: 10px; justify-items: start; }
+.craft-start p { margin: 0; }
+.craft-tags { display: grid; gap: 8px; }
+.craft-tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.craft-tag {
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent); background: transparent; color: inherit;
+  padding: 5px 12px; border-radius: 999px; font: 600 0.82rem/1.1 var(--sans); cursor: pointer;
+}
+.craft-tag:hover { border-color: var(--accent); }
+.craft-tag.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.craft-tag.on::before { content: '✓ '; }
+
+/* Rating: a row of big stars you drag or tap across (a range input sits invisibly on top). */
+.rating-field { display: grid; gap: 6px; }
+.rating-label { font-size: 0.85rem; font-weight: 500; color: var(--ink-soft); }
+.rating-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.star-slider { position: relative; display: inline-block; font-size: 2.3rem; line-height: 1; letter-spacing: 0.06em; }
+.star-row { display: block; white-space: nowrap; }
+.star-bg { color: color-mix(in srgb, var(--ink) 16%, transparent); }
+.star-fg { position: absolute; inset: 0 auto 0 0; overflow: hidden; width: 0; color: var(--accent); text-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 60%, #000); transition: width 0.08s; }
+.star-slider input[type='range'] {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer;
+  -webkit-appearance: none; appearance: none; touch-action: none;
+}
+.star-slider input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 1px; height: 40px; }
+.star-slider input[type='range']::-moz-range-thumb { width: 1px; height: 40px; border: 0; }
+.star-slider:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+.rating-text { font-weight: 700; font-size: 1.05rem; min-width: 5.5em; }
+
+/* Books: count progress in pages or audiobook time. */
+.progress-mode { display: flex; gap: 16px; margin: 2px 0 8px; }
+.progress-mode .look-mode { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; font-size: 0.85rem; }
+.progress-inputs input[name='progressAtTime'], .progress-inputs input[name='progressOfTime'] { width: 9em; }
+.progress-mode input { accent-color: var(--accent); width: auto; color-scheme: light; }

@@ -67,6 +67,11 @@ const typesJson = JSON.stringify(TYPES);
               <button type="button" class:list={['type-btn', { active: i === 0 }]} data-type={t}>{TYPES[t].label}</button>
             ))}
           </div>
+          <!-- Crafts have nothing to search: you add a photo of what you made. -->
+          <div id="craft-start" class="craft-start" hidden>
+            <p class="muted">Made something? Snap a photo of it (a finished puzzle, a drawing, dinner…) and pin it to your fridge.</p>
+            <button class="btn primary" type="button" id="craft-add">＋ Add a craft</button>
+          </div>
           <form id="search-form" class="row">
             <input id="search-q" type="search" placeholder="Search books…" autocomplete="off" required minlength="2" />
             <button class="btn primary" type="submit">Search</button>
@@ -328,15 +333,19 @@ const typesJson = JSON.stringify(TYPES);
         <div class="editor-grid">
           <div class="editor-cover">
             <div id="cover-preview" class="cover-preview"></div>
-            <label>Cover image URL
+            <div class="craft-photo" data-field="craftPhoto">
+              <button type="button" class="btn primary" id="craft-photo-btn">Upload a photo</button>
+              <p class="muted small" id="craft-photo-msg">It’s made smaller first, to save space.</p>
+            </div>
+            <label data-field="coverUrl">Cover image URL
               <input name="cover" type="text" placeholder="https://…" />
             </label>
-            <p class="muted small">Remote images are copied into your shelf’s storage when you save.</p>
+            <p class="muted small" data-field="coverUrl">Remote images are copied into your shelf’s storage when you save.</p>
           </div>
           <div class="editor-fields">
             <label class="span2">Title <input name="title" required /></label>
-            <label><span id="creator-label">Creator</span> <input name="creator" /></label>
-            <label>Year <input name="year" inputmode="numeric" /></label>
+            <label data-field="creator"><span id="creator-label">Creator</span> <input name="creator" /></label>
+            <label data-field="year">Year <input name="year" inputmode="numeric" /></label>
             <label>Type
               <select name="type">{TYPE_KEYS.map((t) => <option value={t}>{TYPES[t].label}</option>)}</select>
             </label>
@@ -349,14 +358,22 @@ const typesJson = JSON.stringify(TYPES);
                 <option value="abandoned">Abandoned</option>
               </select>
             </label>
-            <label data-field="rating">Rating
-              <select name="rating">
-                <option value="">No rating</option>
-                {[5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5].map((r) => <option value={r}>{'★'.repeat(Math.floor(r)) + (r % 1 ? '½' : '')} ({r})</option>)}
-              </select>
-            </label>
+            <!-- Rating: drag or tap across the stars (half stars too); arrow keys work, as on any slider. -->
+            <div class="span2 rating-field" data-field="rating">
+              <span class="rating-label" id="rating-label">Rating</span>
+              <div class="rating-row">
+                <span class="star-slider">
+                  <span class="star-row star-bg" aria-hidden="true">★★★★★</span>
+                  <span class="star-row star-fg" id="rating-fill" aria-hidden="true">★★★★★</span>
+                  <input type="range" id="rating-range" min="0" max="5" step="0.5" value="0" aria-labelledby="rating-label" aria-valuetext="No rating" />
+                </span>
+                <span class="rating-text" id="rating-text">No rating</span>
+                <button type="button" class="btn ghost small" id="rating-clear" hidden>Clear</button>
+              </div>
+              <input type="hidden" name="rating" />
+            </div>
             <label data-field="dateStarted">Started <span class="date-field"><input name="dateStarted" type="date" /><button type="button" class="date-clear" data-clear-date="dateStarted" aria-label="Clear started date" title="Clear date">×</button></span></label>
-            <label data-field="dateFinished">Finished <span class="date-field"><input name="dateFinished" type="date" /><button type="button" class="date-clear" data-clear-date="dateFinished" aria-label="Clear finished date" title="Clear date">×</button></span></label>
+            <label data-field="dateFinished"><span id="finished-label">Finished</span> <span class="date-field"><input name="dateFinished" type="date" /><button type="button" class="date-clear" data-clear-date="dateFinished" aria-label="Clear finished date" title="Clear date">×</button></span></label>
             <label>Who can see it
               <select name="visibility">
                 <option value="public">Everyone</option>
@@ -367,6 +384,10 @@ const typesJson = JSON.stringify(TYPES);
             <label class="check span2" data-field="legacy"><input type="checkbox" name="legacy" /> <span>Legacy or campaign game <span class="muted small">(track how far through the campaign you are)</span></span></label>
             <fieldset class="span2 progress-field" data-field="progress">
               <legend id="progress-legend">Progress</legend>
+              <div class="progress-mode" id="progress-mode" role="radiogroup" aria-label="Count progress in" hidden>
+                <label class="look-mode"><input type="radio" name="progressMode" value="pages" checked /> Pages</label>
+                <label class="look-mode"><input type="radio" name="progressMode" value="audio" /> Audiobook time</label>
+              </div>
               <div class="progress-inputs">
                 <span id="progress-season-label" hidden>Season</span>
                 <input name="progressSeason" type="number" min="1" step="1" inputmode="numeric" aria-labelledby="progress-season-label" hidden />
@@ -374,6 +395,9 @@ const typesJson = JSON.stringify(TYPES);
                 <input name="progressAt" type="number" min="0" step="1" inputmode="numeric" aria-labelledby="progress-at-label" />
                 <span>of</span>
                 <input name="progressOf" type="number" min="1" step="1" inputmode="numeric" aria-label="Total" />
+                <input name="progressAtTime" type="text" inputmode="text" placeholder="h:mm" aria-labelledby="progress-at-label" hidden />
+                <span id="progress-time-of" hidden>of</span>
+                <input name="progressOfTime" type="text" inputmode="text" placeholder="total, e.g. 11:40" aria-label="Total length" hidden />
                 <select name="progressUnit" aria-label="Counted in" hidden>
                   <option value="games">games</option><option value="chapters">chapters</option><option value="months">months</option><option value="scenarios">scenarios</option><option value="missions">missions</option>
                 </select>
@@ -405,8 +429,13 @@ const typesJson = JSON.stringify(TYPES);
               <p id="exp-msg" class="muted small"></p>
               <ul id="exp-results" class="exp-results"></ul>
             </fieldset>
-            <label>Tags <input name="tags" placeholder="comma, separated" /></label>
-            <label>Genres <input name="genres" placeholder="comma, separated" /></label>
+            <label data-field="tagsPlain">Tags <input name="tags" placeholder="comma, separated" /></label>
+            <label data-field="genres">Genres <input name="genres" placeholder="comma, separated" /></label>
+            <div class="span2 craft-tags" data-field="craftTags">
+              <span class="label-row">Tags <span class="muted small">(tap to add or remove; type your own and press Enter)</span></span>
+              <div id="craft-tag-list" class="craft-tag-list"></div>
+              <input id="craft-tag-new" type="text" placeholder="New tag, e.g. Pottery" maxlength="40" autocomplete="off" />
+            </div>
             <div class="span2 editor-takes" id="editor-takes" hidden></div>
             <label class="span2">
               <span class="label-row">My notes / journal <span class="muted small">(Markdown)</span>
@@ -414,11 +443,11 @@ const typesJson = JSON.stringify(TYPES);
                 <button type="button" class="btn ghost small" id="add-note-image" title="Add a picture (it's made smaller first, to save space). You can also paste or drop one into the box.">＋ Picture</button></span>
               <textarea name="body" rows="8" placeholder="What did you think? (type @ to mention a friend)" data-mentions></textarea>
             </label>
-            <div class="span2 featured-field">
+            <div class="span2 featured-field" data-field="featured">
               <label class="check"><input type="checkbox" name="featured" /> <span><strong>Featured</strong> — show these notes in <em>My Ramblings</em> on the home page</span></label>
               <p id="featured-hint" class="muted small"></p>
             </div>
-            <details class="span2">
+            <details class="span2" data-field="describe">
               <summary>Description &amp; details</summary>
               <label>Description <textarea name="description" rows="4"></textarea></label>
               <label>Details <span class="muted small">(one <code>key: value</code> per line — lists comma-separated)</span>
